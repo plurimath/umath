@@ -1,10 +1,10 @@
 # Written by scripts/compile.rb. Envelope checksums are Parsanol's own;
 # the sha256 lines are of the files' bytes.
-artifact_checksum sha256:d5bc01eb6261ea32672555434b0b50137e120dc506a6ef8dda5645c7215dcdda
-compiler_version 1.3.134
+artifact_checksum sha256:363b5cc54d28b10a5daed5499e5c2afb66442c06bcb4da1c6a6c27f295fffb8c
+compiler_version 1.7.1.1
 edition 2
 source_hash sha256:4b79fc06f16466c2fa0c28b6c7da72800ff7728fbf1c4bc01675b4d39c8987f0
-artifacts/umath.json sha256:c7e2ded5353d40292f894f421382d94f756cbff4a7bc0c7abc284ba700c036f2
+artifacts/umath.json sha256:594b29565a672aed29e18eed45f4898ac1c9ae652e8ee50cee065cf7698c7e9b
 bindings python checksum sha256:7ab03ae7e88a6c87297df9a6b9137832496355b6ecb929a5cfed2e8ba3fac29d
 artifacts/umath.bindings.python.json sha256:24267a26781803ffc68069a93287b27a67a932d7a4e5eebe5eb804191c6b7857
 bindings rs checksum sha256:d72101e4965300ff20714e323bd03d3c5cc284d9dadbc5b1a29842d58d296b33
