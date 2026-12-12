@@ -614,7 +614,7 @@ module StageCases
     end
 
     def dependencies(boundary)
-      names = boundary == "typed-model" ? %w[lutaml-model parsanol] : %w[parsanol]
+      names = boundary == "typed-model" ? %w[lutaml parsanol] : %w[parsanol]
       names.to_h { |name| [name, Gem.loaded_specs.fetch(name).version.to_s] }
     end
 
