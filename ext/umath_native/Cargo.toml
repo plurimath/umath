@@ -1,0 +1,26 @@
+# Umath Native Extension
+#
+# The MRI tier of umath: a cdylib defining Umath::Native through
+# magnus, binding the engine's umath-rs crate directly.
+
+[package]
+name = "umath_native"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# rb-sys for Ruby C API - WITHOUT link-ruby for dynamic extension
+rb-sys = { version = "0.9.124", features = ["global-allocator"] }
+
+# magnus for Ruby bindings
+magnus = { version = "0.9" }
+
+# The engine with its magnus bindings, pinned to the engine revision the
+# gem ships; bumped with the engine's release train so platform gems stay
+# byte-reproducible.
+plurimath-umath = { git = "https://github.com/plurimath/umath-rs", rev = "1183cc6dbc43e66c894eb2dc286ed018e551c944", features = ["ruby"] }

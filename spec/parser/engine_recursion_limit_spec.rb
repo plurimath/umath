@@ -5,8 +5,9 @@ require_relative "spec_helper"
 RSpec.describe "Umath native recursion limit" do
   before do
     skip "native extension unavailable" unless Umath::Engine.native_available?
-    allow(Parsanol::Native).to receive(:_parse_handle_with_compatibility)
-      .and_raise(RuntimeError, "Recursion limit exceeded: depth 1001 exceeds limit of 1000")
+    allow(Umath::Native).to receive(:envelope)
+      .and_return({ "error" => { "category" => "recursion_limit",
+                                 "message" => "Recursion limit exceeded: depth 1001 exceeds limit of 1000" } })
   end
 
   it "reruns on the Ruby engine under engine: :auto" do

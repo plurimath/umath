@@ -52,26 +52,37 @@ jobs:
 
   parser:
     name: artifact and parser specs (Ruby ${{ matrix.ruby }})
-    runs-on: ubuntu-latest
+    # ubuntu-22.04: rb-sys bindgen of Ruby < 3.4 headers fails on 24.04's
+    # newer libclang ("unknown type name 'bool'").
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
         ruby: [ "3.2", "3.3", "3.4" ]
     env:
-      # Parsanol ships a precompiled native extension for x86_64 Linux;
-      # fail instead of skipping the native-engine examples if it is missing.
+      # The native engine is the magnus extension (ext/umath_native);
+      # fail instead of skipping the native-engine examples if it cannot
+      # be compiled for the running Ruby.
       UMATH_REQUIRE_NATIVE: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
+          cargo-cache: 'false'
+
+      # The native engine is the magnus extension (ext/umath_native);
+      # compile it for the running Ruby before the required-native specs.
+      - run: bundle exec rake compile
+
       - run: bundle exec rspec spec/artifact spec/parser
 
   model:
     name: typed model, standalone and LML specs (Ruby ${{ matrix.ruby }})
-    runs-on: ubuntu-latest
+    # ubuntu-22.04: rb-sys bindgen of Ruby < 3.4 headers fails on 24.04's
+    # newer libclang ("unknown type name 'bool'").
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -80,10 +91,12 @@ jobs:
       UMATH_REQUIRE_NATIVE: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
+          cargo-cache: 'false'
+      - run: bundle exec rake compile
       - run: bundle exec rspec spec/model spec/standalone
       - name: Verify the exported LML declarations and checksums
         run: bundle exec ruby scripts/verify_lml.rb

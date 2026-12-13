@@ -39,19 +39,24 @@ env:
 jobs:
   spec:
     name: stage-cases specs (Ruby ${{ matrix.ruby }})
-    runs-on: ubuntu-latest
+    # ubuntu-22.04: rb-sys bindgen of Ruby < 3.4 headers fails on 24.04's
+    # newer libclang ("unknown type name 'bool'").
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
         ruby: [ "3.2", "3.3", "3.4" ]
     env:
+      # The native engine is the magnus extension (ext/umath_native).
       UMATH_REQUIRE_NATIVE: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
+          cargo-cache: 'false'
+      - run: bundle exec rake compile
       - run: bundle exec rspec spec/stage_cases
 
   generate:

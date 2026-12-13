@@ -15,6 +15,8 @@ module Umath
   autoload :NestingTooDeep, "umath/errors"
   autoload :ArtifactError, "umath/errors"
   autoload :EngineUnavailable, "umath/errors"
+  autoload :NativeRecursionLimit, "umath/errors"
+  autoload :Native, "umath/native"
   autoload :Artifact, "umath/artifact"
   autoload :Configuration, "umath/configuration"
   autoload :Engine, "umath/engine"
@@ -70,4 +72,3 @@ end
 # Installs a hook into Parsanol at load time, so it is required, not
 # autoloaded.
 require_relative "umath/errors"
-require_relative "umath/native_recursion_guard"
