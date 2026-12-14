@@ -4,6 +4,6 @@
 /Gemfile.lock
 /pkg/
 /vendor/
-/lib/umath/umath_native.*.so
-/lib/umath/umath_native.*.bundle
-/lib/umath/umath_native.*.dll
+/lib/umath/umath_native*.so
+/lib/umath/umath_native*.bundle
+/lib/umath/umath_native*.dll
