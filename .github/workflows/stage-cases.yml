@@ -61,7 +61,9 @@ jobs:
 
   generate:
     name: generate the next unicode generation (run ${{ matrix.run }})
-    runs-on: ubuntu-24.04
+    # ubuntu-22.04: rb-sys bindgen of Ruby headers fails on 24.04's
+    # newer libclang.
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         # Two independent runs; the validate job requires equal bytes.
@@ -72,10 +74,14 @@ jobs:
       # the Ruby whose Unicode tables built the grammar.
       - name: Use the Ruby the committed artifact records
         run: echo "ARTIFACT_RUBY=$(jq -r '.unicode_tables' artifacts/umath.json | sed -n 's/^onigmo (Ruby \(.*\))$/\1/p')" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ env.ARTIFACT_RUBY }}
           bundler-cache: true
+          cargo-cache: 'false'
+      # The native engine is the magnus extension; the generator parses
+      # with it, so compile it for the running Ruby.
+      - run: bundle exec rake compile
       - uses: actions/checkout@v4
         with:
           repository: plurimath/plurimath-testsuite
@@ -155,7 +161,9 @@ jobs:
 
   generate-model:
     name: generate the typed-model unicode generation (run ${{ matrix.run }})
-    runs-on: ubuntu-24.04
+    # ubuntu-22.04: rb-sys bindgen of Ruby headers fails on 24.04's
+    # newer libclang.
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         # Two independent runs; the validate-model job requires equal bytes.
@@ -164,10 +172,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Use the Ruby the committed artifact records
         run: echo "ARTIFACT_RUBY=$(jq -r '.unicode_tables' artifacts/umath.json | sed -n 's/^onigmo (Ruby \(.*\))$/\1/p')" >> "$GITHUB_ENV"
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ env.ARTIFACT_RUBY }}
           bundler-cache: true
+          cargo-cache: 'false'
+      # The native engine is the magnus extension; the generator parses
+      # with it, so compile it for the running Ruby.
+      - run: bundle exec rake compile
       - uses: actions/checkout@v4
         with:
           repository: plurimath/plurimath-testsuite

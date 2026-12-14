@@ -128,7 +128,9 @@ jobs:
 
   gem:
     name: gem build and installed smoke test (Ruby ${{ matrix.ruby }})
-    runs-on: ubuntu-latest
+    # ubuntu-22.04: the source install compiles the extension, and rb-sys
+    # bindgen of Ruby 3.2 headers fails on 24.04's newer libclang.
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -143,9 +145,9 @@ jobs:
         run: |
           gem spec ./umath-*.gem files | sed -n 's/^- //p' | sort > "$RUNNER_TEMP/files.txt"
           cat "$RUNNER_TEMP/files.txt"
-          unexpected=$(grep -Ev '^(lib/.*\.rb|artifacts/umath\.json|artifacts/umath\.bindings\.ruby\.json|data/umath-symbols\.json|schema/(umath\.bundle|manifest)\.json|docs/[^/]+\.adoc|README\.adoc|CHANGELOG\.md|LICENSE\.md)$' "$RUNNER_TEMP/files.txt" || true)
+          unexpected=$(grep -Ev '^(lib/.*\.rb|artifacts/umath\.json|artifacts/umath\.bindings\.ruby\.json|data/umath-symbols\.json|schema/(umath\.bundle|manifest)\.json|docs/[^/]+\.adoc|ext/umath_native/[^/]+|ext/umath_native/src/[^/]+|Cargo\.(toml|lock)|README\.adoc|CHANGELOG\.md|LICENSE\.md)$' "$RUNNER_TEMP/files.txt" || true)
           test -z "$unexpected" || { echo "unexpected files: $unexpected"; exit 1; }
-          for f in lib/umath.rb lib/umath/model/nodes.rb artifacts/umath.json artifacts/umath.bindings.ruby.json data/umath-symbols.json lib/umath/schema.rb schema/umath.bundle.json schema/manifest.json LICENSE.md; do
+          for f in lib/umath.rb lib/umath/model/nodes.rb artifacts/umath.json artifacts/umath.bindings.ruby.json data/umath-symbols.json lib/umath/schema.rb schema/umath.bundle.json schema/manifest.json LICENSE.md ext/umath_native/extconf.rb ext/umath_native/src/lib.rs Cargo.toml Cargo.lock; do
             grep -qx "$f" "$RUNNER_TEMP/files.txt" || { echo "missing $f"; exit 1; }
           done
       - name: Install the built gem alone and parse with it
