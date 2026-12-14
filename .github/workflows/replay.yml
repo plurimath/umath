@@ -43,7 +43,7 @@ permissions:
 jobs:
   replay:
     name: full replay (shard ${{ matrix.shard }} of 16)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 240
     strategy:
       fail-fast: false
@@ -73,9 +73,12 @@ jobs:
           ref: ${{ env.TESTSUITE_COMMIT }}
           path: testsuite
           persist-credentials: false
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: "3.4"
+          bundler-cache: true
+          cargo-cache: 'false'
+      - run: bundle exec rake compile
           bundler-cache: true
       - name: Install the oracle bundle from its lockfile
         run: bundle install
@@ -144,7 +147,7 @@ jobs:
 
   authored:
     name: authored rows replay (Ruby and native)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 60
     env:
       ORACLE_COMMIT: e7ab4a5186c9be96f62d670574bc2c72f9365ad4
@@ -156,9 +159,12 @@ jobs:
           ref: ${{ env.ORACLE_COMMIT }}
           path: oracle
           persist-credentials: false
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: "3.4"
+          bundler-cache: true
+          cargo-cache: 'false'
+      - run: bundle exec rake compile
           bundler-cache: true
       - name: Install the oracle bundle from its lockfile
         run: bundle install

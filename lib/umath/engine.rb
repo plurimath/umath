@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 module Umath
-  # Runs the grammar on the native or Ruby Parsanol engine, always with
-  # Parslet-compatible memo decisions (the legacy grammar's mode), maps
-  # failures to Umath errors and records the engine that produced the
-  # result per thread.
+  # Runs the grammar on the Ruby Parsanol engine with Parslet-compatible
+  # memo decisions (the legacy grammar's mode), maps failures to Umath
+  # errors and records the engine that produced the result per thread.
+  # The native tier runs the umath-rs engine through its magnus extension
+  # (Umath::Native); RawParser drives both and reruns the Ruby engine when
+  # the native tier hits its recursion limit.
   #
   # Internal.
   module Engine
@@ -19,7 +21,7 @@ module Umath
     end
 
     def native_available?
-      Parsanol::Native.available?
+      Umath::Native.available?
     rescue LoadError, StandardError
       false
     end
@@ -33,7 +35,7 @@ module Umath
         return :native if native_available?
 
         raise EngineUnavailable,
-              "engine: :native requested but the Parsanol native extension " \
+              "engine: :native requested but the Umath native extension " \
               "is not available on this platform (#{RUBY_PLATFORM}, Ruby #{RUBY_VERSION})"
       else
         raise ArgumentError,
@@ -41,35 +43,38 @@ module Umath
       end
     end
 
-    # Parses +text+ from +entry+ of the parse artifact +artifact+ on +mode+
-    # and returns the parse shape. Under +fallback+ (engine: :auto) input
-    # too deep for the native engine is rerun on Ruby.
-    def run(artifact, entry, text, mode, fallback:)
-      shape, ran = run_with_fallback(artifact, entry, text, mode, fallback: fallback)
-      record(ran)
-      shape
+    # Parses the preprocessed grammar input +text+ on the Ruby engine and
+    # returns the grammar shape. A ParseError reports its position in the
+    # grammar input; Umath::Parser relocates it into the caller's text.
+    def run(artifact, entry, text)
+      record(:ruby)
+      run_ruby(artifact, entry, text)
     end
 
-    def run_with_fallback(artifact, entry, text, mode, fallback:)
-      if mode == :native && too_deep_for_native_thread?(text)
-        record(:native)
-        unless fallback
-          raise native_too_deep(text, "nesting depth over #{Configuration::THREAD_NATIVE_DEPTH} off the main thread")
-        end
+    # The native engine's refusal envelope as the ParseError the producer
+    # reports, positioned in the preprocessed grammar input like the Ruby
+    # engine's: the Deepest pass reruns on the Ruby engine (the refusal
+    # position does not depend on the engine), and the envelope's offset
+    # stands when that pass gives none.
+    def native_parse_error(error, source, grammar_text, root)
+      byte = deepest_position(ruby_cause(root, grammar_text))
+      byte ||= error["byte_offset"] &&
+               grammar_byte_from_caller_byte(source, grammar_text, error["byte_offset"])
+      char = byte && grammar_text.byteslice(0, byte).force_encoding(Encoding::UTF_8).scrub.length
+      where = byte ? " at character #{char} (byte #{byte})" : ""
+      detail = error["message"].lines.first.to_s.strip[0, 200]
+      ParseError.new("UnicodeMath input rejected#{where}: #{detail}",
+                     input: grammar_text, byte_offset: byte, char_offset: char)
+    end
 
-        return [run_mode(artifact, entry, text, :ruby), :ruby]
-      end
-
-      [run_mode(artifact, entry, text, mode), mode]
-    rescue NativeRecursionLimit => e
-      record(:native)
-      raise native_too_deep(text, e.message) unless fallback
-
-      [run_mode(artifact, entry, text, :ruby), :ruby]
-    rescue NestingTooDeep
-      raise unless fallback && mode == :native
-
-      [run_mode(artifact, entry, text, :ruby), :ruby]
+    # Input nested deeper than +Configuration::THREAD_NATIVE_DEPTH+ never
+    # reaches the native engine off the main thread (see too_deep_for_native_thread?).
+    def native_too_deep(text, detail)
+      NestingTooDeep.new(
+        "UnicodeMath input nests deeper than the native engine's recursion limit " \
+        "(#{detail}); use engine: :ruby or engine: :auto",
+        input: text, byte_offset: nil, char_offset: nil,
+      )
     end
 
     def too_deep_for_native_thread?(text)
@@ -88,33 +93,17 @@ module Umath
       max > Configuration::THREAD_NATIVE_DEPTH
     end
 
-    def native_too_deep(text, detail)
-      NestingTooDeep.new(
-        "UnicodeMath input nests deeper than the native engine's recursion limit " \
-        "(#{detail}); use engine: :ruby or engine: :auto",
-        input: text, byte_offset: nil, char_offset: nil,
-      )
-    end
-
-    def run_mode(artifact, entry, text, mode)
+    def run_ruby(artifact, entry, text)
       root = artifact.root_atom(entry)
-      if mode == :native
-        NativeRecursionGuard.watch do
-          Parsanol::Native.parse(root, text, compatibility: :parslet)
-        end
-      else
-        root.parse(text, compatibility: :parslet)
-      end
+      root.parse(text, compatibility: :parslet)
     rescue Parsanol::RecursionLimitExceeded => e
       # parsanol 1.3.134+ raises this for native deep nesting.
       raise NativeRecursionLimit, e.message.lines.first.to_s.strip, cause: nil
     rescue Parsanol::ParseFailed => e
-      record(mode)
-      raise parse_error(e, root, text, mode)
+      raise parse_error(e, root, text)
     rescue SystemStackError
-      record(mode)
       raise NestingTooDeep.new(
-        "UnicodeMath input nests too deeply for the #{mode} engine (Ruby stack exhausted)",
+        "UnicodeMath input nests too deeply for the ruby engine (Ruby stack exhausted)",
         input: text, byte_offset: nil, char_offset: nil,
       )
     rescue Parsanol::PARG::Error, Parsanol::GrammarError, Parsanol::Native::UnsupportedGrammar => e
@@ -128,13 +117,25 @@ module Umath
     # the position does not depend on the engine. Only refusals pay for
     # the pass. When it gives no position (the Ruby stack is exhausted),
     # the native position stands.
-    def parse_error(error, root, text, mode)
+    def parse_error(error, root, text)
       byte = deepest_position(ruby_cause(root, text))
-      byte = deepest_position(error.parse_failure_cause) if byte.nil? && mode == :native
       char = byte && text.byteslice(0, byte).force_encoding(Encoding::UTF_8).scrub.length
       where = byte ? " at character #{char} (byte #{byte})" : ""
       ParseError.new("UnicodeMath input rejected#{where}: #{error.message.lines.first.to_s.strip[0, 200]}",
                      input: text, byte_offset: byte, char_offset: char)
+    end
+
+    # The envelope's refusal offset addresses the caller input; the
+    # producer's positions address the preprocessed grammar text. The
+    # grammar character whose caller position first reaches +caller_byte+
+    # is the same failure point, so its grammar byte is the answer.
+    def grammar_byte_from_caller_byte(source, grammar_text, caller_byte)
+      map = SourceMap.build(source)
+      grammar_text.each_char.with_index do |_, index|
+        char, byte = map.caller_position(index)
+        return grammar_text.byteslice(0, index).bytesize if char && byte >= caller_byte
+      end
+      nil
     end
 
     def ruby_cause(root, text)
@@ -168,7 +169,6 @@ module Umath
       Thread.current[LAST_ENGINE_KEY] = mode
     end
 
-    private_class_method :run_with_fallback, :native_too_deep, :run_mode, :parse_error,
-                         :ruby_cause, :deepest_position, :record, :too_deep_for_native_thread?
+    private_class_method :run_ruby, :parse_error
   end
 end

@@ -26,14 +26,76 @@ module Umath
       result = Result.new(text: pre.text, label: pre.label, labeled: pre.labeled)
       return result if pre.text.nil?
 
+      if mode == :native
+        return native_result(input, pre, decimal, entry, fallback: engine == :auto)
+      end
+
       loaded = Umath.artifacts
-      shape = Engine.run(loaded.parse, entry, pre.text, mode, fallback: engine == :auto)
+      shape = Engine.run(loaded.parse, entry, pre.text)
       bound = loaded.bindings.apply(entry, shape)
       result.tree, result.model_data = [Configuration::TREE_CAPTURE, Configuration::MODEL_BINDING].map do |key|
         bound.fetch(key) { raise ArtifactError, "the declared bindings did not produce #{key}" }
       end
       result.engine = Engine.last_engine
       result
+    end
+
+    # The native tier's result: the umath-rs engine runs through the magnus
+    # extension and reports the whole boundary in one envelope (the bound
+    # declared trees with slice wires, with the refusal policy the offsets
+    # share). The engine preprocesses the caller input itself; the Ruby
+    # Preprocessor's text must agree byte for byte. Input too deep for a
+    # worker thread, or over the engine's recursion limit, reruns on the
+    # Ruby engine under engine: :auto.
+    def native_result(source, pre, decimal, entry, fallback:)
+      if Engine.too_deep_for_native_thread?(pre.text)
+        Engine.record(:native)
+        unless fallback
+          raise Engine.native_too_deep(
+            pre.text, "nesting depth over #{Configuration::THREAD_NATIVE_DEPTH} off the main thread"
+          )
+        end
+
+        return ruby_result(pre, decimal, entry)
+      end
+
+      envelope = Umath::Native.envelope(source, decimal)
+      raise ArtifactError, "the engine's preprocessed text disagrees with the Ruby Preprocessor's" unless envelope["error"] || envelope["text"] == pre.text
+
+      if (error = envelope["error"])
+        Engine.record(:native)
+        case error.fetch("category")
+        when "recursion_limit", "call_depth_limit"
+          unless fallback
+            raise Engine.native_too_deep(pre.text, "the engine's recursion limit")
+          end
+
+          return ruby_result(pre, decimal, entry)
+        when "invalid_argument"
+          raise ArgumentError, error.fetch("message")
+        else
+          root = Umath.artifacts.parse.root_atom(entry)
+          raise Engine.native_parse_error(error, source, pre.text, root)
+        end
+      end
+
+      Engine.record(:native)
+      bound = envelope.fetch("bound")
+      Result.new(text: pre.text, label: pre.label, labeled: pre.labeled,
+                 tree: Umath::Native.raw_tree(bound.fetch(Configuration::TREE_CAPTURE.to_s)),
+                 model_data: bound.fetch(Configuration::MODEL_BINDING.to_s),
+                 engine: :native)
+    end
+
+    # The pure-Ruby engine's result.
+    def ruby_result(pre, decimal, entry)
+      loaded = Umath.artifacts
+      shape = Engine.run(loaded.parse, entry, pre.text)
+      bound = loaded.bindings.apply(entry, shape)
+      Result.new(text: pre.text, label: pre.label, labeled: pre.labeled,
+                 tree: bound.fetch(Configuration::TREE_CAPTURE),
+                 model_data: bound.fetch(Configuration::MODEL_BINDING),
+                 engine: :ruby)
     end
 
     def entry_for(decimal)

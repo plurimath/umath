@@ -1,6 +1,9 @@
-/.bundle/
-/vendor/
-/pkg/
-/Gemfile.lock
-/.rspec_status
 /*.gem
+/.bundle/
+/.rspec_status
+/Gemfile.lock
+/pkg/
+/vendor/
+/lib/umath/umath_native*.so
+/lib/umath/umath_native*.bundle
+/lib/umath/umath_native*.dll

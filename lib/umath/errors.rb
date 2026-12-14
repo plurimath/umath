@@ -35,4 +35,8 @@ module Umath
   # engine: :native was requested but Parsanol's native extension is not
   # available on this platform.
   class EngineUnavailable < Error; end
+
+  # An engine recursion limit refused the input; input that hits it
+  # reruns on the Ruby engine under +engine: :auto+.
+  class NativeRecursionLimit < Error; end
 end

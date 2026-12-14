@@ -56,10 +56,15 @@ jobs:
           echo "PARSANOL_VERSION=$(awk '$1 == "compiler_version" { print $2 }' artifacts/umath.checksums.txt)" >> "$GITHUB_ENV"
           echo "ARTIFACT_RUBY=$(jq -r '.unicode_tables' artifacts/umath.json | sed -n 's/^onigmo (Ruby \(.*\))$/\1/p')" >> "$GITHUB_ENV"
 
-      - uses: ruby/setup-ruby@v1
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
         with:
           ruby-version: ${{ env.ARTIFACT_RUBY }}
           bundler-cache: true
+          cargo-cache: 'false'
+
+      # The native engine is the magnus extension; compile it for the
+      # running Ruby before the required-native specs.
+      - run: bundle exec rake compile
 
       - name: Check TESTSUITE_COMMIT matches the pin
         run: |
