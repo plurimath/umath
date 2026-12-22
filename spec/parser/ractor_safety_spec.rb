@@ -15,6 +15,9 @@ RSpec.describe "Ractor safety" do
     input = "x^2+1"
     expected = Umath.parse(input, engine: :ruby)
     expected_lookup = Umath::Symbols.lookup("x")
+    # Warm constants that the worker does not autoload on Ruby < 3.4.
+    Umath::Preprocessor.call(input)
+    Umath::Engine.native_available?
 
     actual = ractor_value(Ractor.new(input) do |text|
       ruby_doc = Umath.parse(text, engine: :ruby)
