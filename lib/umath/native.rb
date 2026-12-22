@@ -101,6 +101,8 @@ module Umath
       # rake-compiler installs the extension under the running Ruby's
       # version directory; a source install puts it on the load path flat.
       def load_extension
+        return :loaded if respond_to?(:parse_legacy_json)
+
         require "umath/#{RUBY_VERSION.split(".").take(2).join(".")}/umath_native"
         :loaded
       rescue LoadError
@@ -110,6 +112,14 @@ module Umath
         rescue LoadError
           :unavailable
         end
+      rescue StandardError => e
+        unsafe = (defined?(Ractor::IsolationError) &&
+                  e.is_a?(Ractor::IsolationError)) ||
+                 (defined?(Ractor::UnsafeError) &&
+                  e.is_a?(Ractor::UnsafeError))
+        raise unless unsafe
+
+        :unavailable
       end
     end
 
