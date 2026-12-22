@@ -17,7 +17,6 @@ module Umath
     #
     # Internal.
     module Builder
-      @plans = {}
       ABSENT = Object.new.freeze
 
       module_function
@@ -59,15 +58,23 @@ module Umath
       # [String name, Symbol name, writer, model class or nil,
       # collection?] per declared attribute of +klass+, in declaration
       # order. Document.new reads String or Symbol keys; so does this.
+      def plans
+        if !defined?(Ractor) || Ractor.current == Ractor.main
+          @plans ||= {}
+        else
+          Ractor.current[:umath_builder_plans] ||= {}
+        end
+      end
+
       def plan(klass)
-        @plans[klass] ||= klass.attributes.map do |name, attribute|
+        plans[klass] ||= klass.attributes.map do |name, attribute|
           type = attribute.type
           model = type if type.is_a?(Class) && type < Lutaml::Model::Serializable
           [name.to_s, name.to_sym, :"#{name}=", model, attribute.collection?].freeze
         end.freeze
       end
 
-      private_class_method :walk_seed?, :node, :value, :plan
+      private_class_method :walk_seed?, :node, :value, :plans, :plan
     end
   end
 end

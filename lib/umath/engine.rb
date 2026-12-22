@@ -11,8 +11,8 @@ module Umath
   # Internal.
   module Engine
     LAST_ENGINE_KEY = :umath_last_engine
-    OPENING = "([{".chars.freeze
-    CLOSING = ")]}".chars.freeze
+    OPENING = ["(", "[", "{"].freeze
+    CLOSING = [")", "]", "}"].freeze
 
     module_function
 
