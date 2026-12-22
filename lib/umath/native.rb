@@ -15,8 +15,6 @@ module Umath
   module Native
     SLICE_KEYS = %w[column length line offset value].freeze
 
-    @native_state = :pending
-
     class << self
       # First call performs the lazy extension load: binding the statically
       # linked engine costs on startup, and `require "umath"` must stay
@@ -94,9 +92,10 @@ module Umath
       private
 
       def native_load!
-        return @native_state unless @native_state == :pending
+        state = Thread.current[:umath_native_state] ||= :pending
+        return state unless state == :pending
 
-        @native_state = load_extension
+        Thread.current[:umath_native_state] = load_extension
       end
 
       # rake-compiler installs the extension under the running Ruby's

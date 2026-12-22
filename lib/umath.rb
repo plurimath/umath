@@ -27,9 +27,6 @@ module Umath
   autoload :SourceMap, "umath/source_map"
   autoload :Symbols, "umath/symbols"
 
-  @artifacts = Artifact.new(Configuration::DEFAULT_ARTIFACT_PATH,
-                            Configuration::DEFAULT_BINDINGS_PATH)
-
   class << self
     # Parses +input+ (a String) and returns its Umath::Model::Document.
     #
@@ -54,17 +51,36 @@ module Umath
 
     # The verified, paired parse and Ruby bindings artifacts (internal).
     def artifacts
-      @artifacts.fetch
+      artifact_store.fetch
     end
 
     # Points Umath at other artifacts (for tests). The next parse
     # loads and verifies them.
     def use_artifacts(path, bindings_path)
-      @artifacts.use(path, bindings_path)
+      artifact_store.use(path, bindings_path)
     end
 
     def artifact_paths
-      [@artifacts.path, @artifacts.bindings_path]
+      store = artifact_store
+      [store.path, store.bindings_path]
+    end
+
+    private
+
+    def artifact_store
+      state = ractor_state
+      state[:lock].synchronize do
+        state[:artifacts] ||= Artifact.new(Configuration::DEFAULT_ARTIFACT_PATH,
+                                           Configuration::DEFAULT_BINDINGS_PATH)
+      end
+    end
+
+    def ractor_state
+      if !defined?(Ractor) || Ractor.current == Ractor.main
+        @ractor_state ||= { lock: Mutex.new }
+      else
+        Ractor.current[:umath_state] ||= { lock: Mutex.new }
+      end
     end
   end
 end

@@ -14,14 +14,20 @@ module Umath
     FORMAT = "umath-symbol-catalog/1"
     CHARACTER_REFERENCE = /&#(?:x(\h{1,6})|(\d{1,7}));/
 
-    @catalog = nil
-    @lock = Mutex.new
-
     module_function
 
     # The catalog: spelling => [value, kind].
     def catalog
-      @lock.synchronize { @catalog ||= load(Configuration::SYMBOLS_PATH) }
+      state = ractor_state
+      state[:lock].synchronize { state[:catalog] ||= load(Configuration::SYMBOLS_PATH) }
+    end
+
+    def ractor_state
+      if !defined?(Ractor) || Ractor.current == Ractor.main
+        @ractor_state ||= { lock: Mutex.new }
+      else
+        Ractor.current[:umath_symbols_state] ||= { lock: Mutex.new }
+      end
     end
 
     def load(path)

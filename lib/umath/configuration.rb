@@ -13,11 +13,11 @@ module Umath
 
     ENGINES = %i[auto native ruby].freeze
 
-    ARTIFACT_DIR = File.expand_path("../../artifacts", __dir__)
-    DEFAULT_ARTIFACT_PATH = File.join(ARTIFACT_DIR, "umath.json")
-    DEFAULT_BINDINGS_PATH = File.join(ARTIFACT_DIR, "umath.bindings.ruby.json")
-    DATA_DIR = File.expand_path("../../data", __dir__)
-    SYMBOLS_PATH = File.join(DATA_DIR, "umath-symbols.json")
+    ARTIFACT_DIR = File.expand_path("../../artifacts", __dir__).freeze
+    DEFAULT_ARTIFACT_PATH = File.join(ARTIFACT_DIR, "umath.json").freeze
+    DEFAULT_BINDINGS_PATH = File.join(ARTIFACT_DIR, "umath.bindings.ruby.json").freeze
+    DATA_DIR = File.expand_path("../../data", __dir__).freeze
+    SYMBOLS_PATH = File.join(DATA_DIR, "umath-symbols.json").freeze
 
     # The capture under which the declared bindings carry the raw tree.
     TREE_CAPTURE = :umath_tree
