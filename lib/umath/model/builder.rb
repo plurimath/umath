@@ -59,11 +59,7 @@ module Umath
       # collection?] per declared attribute of +klass+, in declaration
       # order. Document.new reads String or Symbol keys; so does this.
       def plans
-        if !defined?(Ractor) || Ractor.current == Ractor.main
-          @plans ||= {}
-        else
-          Ractor.current[:umath_builder_plans] ||= {}
-        end
+        Context.current.fetch(:builder_plans) { {} }
       end
 
       def plan(klass)

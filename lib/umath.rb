@@ -19,6 +19,7 @@ module Umath
   autoload :Native, "umath/native"
   autoload :Artifact, "umath/artifact"
   autoload :Configuration, "umath/configuration"
+  autoload :Context, "umath/context"
   autoload :Engine, "umath/engine"
   autoload :Preprocessor, "umath/preprocessor"
   autoload :RawParser, "umath/raw_parser"
@@ -68,18 +69,9 @@ module Umath
     private
 
     def artifact_store
-      state = ractor_state
-      state[:lock].synchronize do
-        state[:artifacts] ||= Artifact.new(Configuration::DEFAULT_ARTIFACT_PATH,
-                                           Configuration::DEFAULT_BINDINGS_PATH)
-      end
-    end
-
-    def ractor_state
-      if !defined?(Ractor) || Ractor.current == Ractor.main
-        @ractor_state ||= { lock: Mutex.new }
-      else
-        Ractor.current[:umath_state] ||= { lock: Mutex.new }
+      Context.current.fetch(:artifact_store) do
+        Artifact.new(Configuration::DEFAULT_ARTIFACT_PATH,
+                     Configuration::DEFAULT_BINDINGS_PATH)
       end
     end
   end

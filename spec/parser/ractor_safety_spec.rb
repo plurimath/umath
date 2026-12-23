@@ -45,4 +45,18 @@ RSpec.describe "Ractor safety" do
     end
     expect(actual[7]).to eq(expected_lookup)
   end
+
+  it "scopes Context.with and restores the previous context" do
+    other = Umath::Context.new
+
+    Umath::Context.with(other) { expect(Umath::Context.current).to be(other) }
+
+    expect(Umath::Context.current).to be(Umath::Context.default)
+  end
+
+  it "keeps thread-local state to the Context's own scope" do
+    Umath.parse("x", engine: :ruby)
+
+    expect(Thread.current.keys.grep(/umath/)).to be_empty
+  end
 end

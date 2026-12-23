@@ -16,18 +16,10 @@ module Umath
 
     module_function
 
-    # The catalog: spelling => [value, kind].
+    # The catalog: spelling => [value, kind]. Loaded once per Ractor's
+    # Context.
     def catalog
-      state = ractor_state
-      state[:lock].synchronize { state[:catalog] ||= load(Configuration::SYMBOLS_PATH) }
-    end
-
-    def ractor_state
-      if !defined?(Ractor) || Ractor.current == Ractor.main
-        @ractor_state ||= { lock: Mutex.new }
-      else
-        Ractor.current[:umath_symbols_state] ||= { lock: Mutex.new }
-      end
+      Context.current.fetch(:catalog) { load(Configuration::SYMBOLS_PATH) }
     end
 
     def load(path)
