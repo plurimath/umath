@@ -92,10 +92,10 @@ module Umath
       private
 
       def native_load!
-        state = Thread.current[:umath_native_state] ||= :pending
-        return state unless state == :pending
+        context = Umath::Context.current
+        return context.native_state if context.native_state
 
-        Thread.current[:umath_native_state] = load_extension
+        context.native_state = load_extension
       end
 
       # rake-compiler installs the extension under the running Ruby's

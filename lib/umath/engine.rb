@@ -10,14 +10,13 @@ module Umath
   #
   # Internal.
   module Engine
-    LAST_ENGINE_KEY = :umath_last_engine
     OPENING = ["(", "[", "{"].freeze
     CLOSING = [")", "]", "}"].freeze
 
     module_function
 
     def last_engine
-      Thread.current[LAST_ENGINE_KEY]
+      Context.current.last_engine
     end
 
     def native_available?
@@ -166,7 +165,7 @@ module Umath
     end
 
     def record(mode)
-      Thread.current[LAST_ENGINE_KEY] = mode
+      Context.current.last_engine = mode
     end
 
     private_class_method :run_ruby, :parse_error
