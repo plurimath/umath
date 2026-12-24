@@ -12,7 +12,7 @@ require "lutaml/model/lml"
 require_relative "../lib/umath/model"
 
 unless Lutaml::Model::Lml.respond_to?(:export_bundle)
-  abort "The LML declaration exporter is required (lutaml-model#1116)."
+  abort "The LML declaration exporter is required (lutaml#1116)."
 end
 
 root = File.expand_path("..", __dir__)

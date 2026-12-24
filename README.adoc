@@ -29,7 +29,7 @@ gem "umath", "~> 0.2.0"
 
 Umath needs Ruby 3.2 or later. Its runtime dependencies are
 https://github.com/parsanol/parsanol-ruby[Parsanol] and
-https://github.com/lutaml/lutaml-model[LutaML Model]. It does not load
+https://github.com/lutaml/lutaml[LutaML Model]. It does not load
 Plurimath.
 
 == Usage
@@ -168,7 +168,7 @@ Regenerate from this checkout with the LML declaration exporter available:
 
 [source,sh]
 ----
-ruby -I/path/to/lutaml-model/lib -Ilib scripts/export_model_declarations.rb
+ruby -I/path/to/lutaml/lib -Ilib scripts/export_model_declarations.rb
 ----
 
 The exporter preserves existing explicit JSON mappings and makes otherwise

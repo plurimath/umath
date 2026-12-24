@@ -11,8 +11,8 @@ module Umath
     # its default, and Expression alone declares over a hundred, so that
     # walk was most of the time Umath.parse spent outside the grammar.
     # Here each node is allocated with its defaults already seeded
-    # (lutaml-model's allocate_for_walk) and only the attributes present
-    # in the data are written. Without allocate_for_walk (lutaml-model
+    # (lutaml's allocate_for_walk) and only the attributes present
+    # in the data are written. Without allocate_for_walk (lutaml
     # releases before it) the tree is built by Document.new.
     #
     # Internal.
