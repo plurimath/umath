@@ -23,7 +23,7 @@
 # its set fields in declaration order; nil fields are left out. The value
 # and kind of a node with a spelling come from the symbol catalog, as
 # Symbols.resolve fills them. A walk of the built model through its declared
-# attributes must give the same value, or the run stops; lutaml-model
+# attributes must give the same value, or the run stops; lutaml
 # serialization is never used. Refusals carry their byte offset into the
 # caller's input. The producer block names the committed LML export
 # (model/umath.lml.json).

@@ -2,7 +2,7 @@
 
 module Umath
   # The public parser behind Umath.parse: preprocessing, grammar and
-  # bindings (RawParser), typed model construction by lutaml-model from the
+  # bindings (RawParser), typed model construction by lutaml from the
   # declared attribute types, then symbol resolution (Symbols.resolve).
   module Parser
     module_function

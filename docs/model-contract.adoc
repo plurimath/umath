@@ -27,10 +27,10 @@ binding (path `model`) gives the same tree as plain hashes, arrays and
 strings. The model is the tree that `Model::Document.new` builds from it,
 every nested node from the declared attribute types. `Model::Builder`
 builds that tree without the constructor's walk over every declared
-attribute of every node: it allocates each node with lutaml-model's
+attribute of every node: it allocates each node with lutaml's
 compiled default state and writes only the attributes present in the
 data, through their writers. It has no code for any one class, and no
-class has a cast hook. With a lutaml-model release that lacks this
+class has a cast hook. With a lutaml release that lacks this
 allocation, `Model::Document.new` builds the tree.
 
 After construction, one separate pass resolves symbols (see below).
@@ -60,7 +60,7 @@ because every capture holds one kind:
   which declares the union of their inner captures. The mini-script
   captures (`mini_expr`, `sub_recursions` and the like) share
   `Model::MiniExpression`, and `open_paren` and `close_paren` share
-  `Model::Paren`. lutaml-model compiles a serialization transformation for
+  `Model::Paren`. lutaml compiles a serialization transformation for
   every path through the class graph, and with one class per expression
   capture that number grows past any practical time. The generator fails if
   any other cycle of classes is left outside `Expression`.
@@ -158,7 +158,7 @@ parentheses, 100 nested fractions) was built and serialized without error.
   --check` require the committed grammar, wrapper table, normalized rules
   and model classes to equal a fresh generation.
 * `scripts/model_tree.rb` turns a model back into plain data and compares it
-  with the tree the bindings produced. lutaml-model ignores keys that a
+  with the tree the bindings produced. lutaml ignores keys that a
   class does not declare, so this is how a missing declaration is caught.
   It also fails when an attribute holds a value of the wrong type.
 * `scripts/replay_corpus.rb --staging corpora/model` replays the

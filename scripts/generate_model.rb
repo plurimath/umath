@@ -48,7 +48,7 @@ SYMBOL_CLASS = "MathSymbol"
 SYMBOL_KINDS = %w[symbol paren unlisted].freeze
 DERIVED = %w[value kind].freeze
 # The expression captures have 25 to 97 keys, every other capture 16 or
-# fewer. One class for them keeps the class graph small: lutaml-model
+# fewer. One class for them keeps the class graph small: lutaml
 # compiles a serialization transformation per path through the graph, which
 # grows past any practical time with one class per expression capture.
 EXPRESSION_KEYS = 25
@@ -109,7 +109,7 @@ caps.keys.sort.each do |name|
 end
 
 # No cycle of two or more classes outside Expression (self references are
-# fine: lutaml-model stops at a class already on its path).
+# fine: lutaml stops at a class already on its path).
 require "tsort"
 edges = classes.to_h do |cname, (_, keys)|
   [cname, keys.filter_map { |k| next if kind.call(k) == :string || symbol.call(k)

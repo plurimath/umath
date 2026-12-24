@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Test-only construction check: is the typed model lossless with respect to
-# the bound tree it was built from? lutaml-model ignores keys a class does
+# the bound tree it was built from? lutaml ignores keys a class does
 # not declare, so a missing declaration would otherwise lose data silently.
 # Used by spec/model and scripts/replay_corpus.rb. Not part of the gem.
 module UmathModelTree
