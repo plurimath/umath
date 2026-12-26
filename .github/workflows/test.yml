@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: [ "3.2", "3.3", "3.4", "4.1" ]
+        ruby: [ "3.2", "3.3", "3.4", "4.1", "ruby-head" ]
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
@@ -55,6 +55,8 @@ jobs:
     # ubuntu-22.04: rb-sys bindgen of Ruby < 3.4 headers fails on 24.04's
     # newer libclang ("unknown type name 'bool'").
     runs-on: ubuntu-22.04
+    # ruby-head is the canary leg (#74): informational.
+    continue-on-error: ${{ matrix.ruby == 'ruby-head' }}
     strategy:
       fail-fast: false
       matrix:
