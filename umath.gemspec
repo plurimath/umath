@@ -41,7 +41,7 @@ Gem::Specification.new do |spec|
 
   spec.extensions = ["ext/umath_native/extconf.rb"]
 
-  spec.add_dependency "lutaml", "~> 0.12.0"
+  spec.add_dependency "lutaml", "~> 0.12.48"
   spec.add_dependency "parsanol", "~> 1.7"
   spec.add_dependency "rb_sys", "~> 0.9"
 end
