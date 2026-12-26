@@ -35,9 +35,18 @@ def model_classes
                     .select { |k| k.is_a?(Class) && k < Lutaml::Model::Serializable }
 end
 
+# JSON.pretty_generate writes an empty object as {} from json 2.7 on, and
+# across lines before that (the json bundled with Ruby 3.2/3.3). Collapse
+# the empty objects so the committed bytes do not depend on the json gem
+# the bundle resolves (canon dropped its json dependency at 0.3.142, which
+# left Ruby 3.2/3.3 on the bundled json 2.6.3).
+def pretty_json(value)
+  JSON.pretty_generate(value).gsub(/\{\n\s*\}/, "{}")
+end
+
 def export
   documents = model_classes.map { |k| Lutaml::Model::Lml.export(k) }.sort_by(&:model_name)
-  json = JSON.pretty_generate(
+  json = pretty_json(
     "format" => FORMAT,
     "root" => Umath::Model::Document.name,
     "models" => documents.map(&:to_h),
