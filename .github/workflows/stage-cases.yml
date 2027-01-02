@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: [ "3.2", "3.3", "3.4" ]
+        ruby: [ "3.2", "3.3", "3.4", "4.1" ]
     env:
       # The native engine is the magnus extension (ext/umath_native).
       UMATH_REQUIRE_NATIVE: "1"
@@ -146,7 +146,7 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
       - name: Validate it with the testsuite's validators
         run: |
           cp -R run-1/. testsuite/
@@ -229,7 +229,7 @@ jobs:
           ls "$written"/payloads/model-*.yaml > /dev/null
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
       - name: Validate it with the testsuite's validators
         run: |
           cp -R run-1/. testsuite/
